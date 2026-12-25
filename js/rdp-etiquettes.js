@@ -162,7 +162,7 @@ const _cmpNom =(a, b) => String(a).localeCompare(String(b), 'fr', { numeric: tru
 // cadre : partie visible de la carte (par défaut, vue) ; seules les zones visibles au moins à visibleMin
 // (50 % de leur surface) reçoivent leur référence. bande : épaisseur de la bande hachurée, à l'intérieur de
 // chaque zone ; aucune référence ne touche le contour ni la bande d'une zone R, P, D, la sienne comme les autres.
-export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, marge = 2, ecarts = [10, 16, 24, 36], visibleMin = 0.5, bande = 0, penetration = bande + 3 } = {}) {
+export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, evites = [], marge = 2, ecarts = [10, 16, 24, 36], visibleMin = 0.5, bande = 0, penetration = bande + 3 } = {}) {
     const dansVue = (r) => r.x >= vue.x0 && r.y >= vue.y0 && r.x + r.w <= vue.x1 && r.y + r.h <= vue.y1;
     // Zones visibles, avec leur emprise.
     const zs = [], traits = [];
@@ -202,7 +202,8 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
         if (g) { if (!g.zones.some((o) => o.nom === z.nom)) g.zones.push(z); } else groupes.push({ zones: [z] });
     }
     const prises = occupes.map((o) => ({ ...o }));
-    const libre = (r) => !prises.some((p) => _recouvre(r, p, marge));
+    let eviter = false;
+    const libre = (r) => !prises.some((p) => _recouvre(r, p, marge)) && !(eviter && evites.some((p) => _recouvre(r, p, marge)));
     // Contours et bandes hachurées de toutes les zones R, P, D affichées (même sans référence) : à distance.
     const loinDesTraits = (r) => traits.every((t) => {
         const m = bande + marge;
@@ -217,70 +218,76 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
             .flatMap((z) => (Array.isArray(z.lignes) && z.lignes.length ? z.lignes : [{ t: z.nom }]));
         const lignes = blocs.map((l) => l.t);
         const { w, h } = mesure(lignes, blocs);
-        let pose = null;
-        const tientDansZones = (r, ecart) => g.zones.every((z) => _coins(r).every((p) => _dedans(p.x, p.y, z.pts))
-            && _distRectContour(r, z.pts) >= ecart);
-        let secours = null;
-        const sCentre = (ref.cands[0]?.s ?? 0) * 0.5;
-        for (const c of ref.cands) {
-            const r = { x: c.x - w / 2, y: c.y - h / 2, w, h };
-            if (secours && c.s < sCentre) break;
-            if (!dansVue(r) || !tientDansZones(r, marge) || !libre(r)) continue;
-            if (c.s >= sCentre && tientDansZones(r, bande + marge) && loinDesTraits(r)) { pose = r; break; }
-            secours ??= r;
-        }
-        pose ??= secours;
-        if (pose) pose = { ...pose, dedans: true, trait: null };
-        // 2) Hors zone, au plus près du contour : points pris tout le long de la limite (partie visible), étiquette
-        //    posée contre chacun d'eux (à droite, à gauche, dessus, dessous, en diagonale), à des écarts croissants.
-        //    Les positions sont essayées de la plus proche à la plus éloignée : la première libre l'emporte.
-        if (!pose) {
-            const pts = ref.pts, n = pts.length;
-            let perim = 0;
-            for (let i = 0; i < n; i++) perim += Math.hypot(pts[(i + 1) % n].x - pts[i].x, pts[(i + 1) % n].y - pts[i].y);
-            const pas = Math.max(perim / 160, Math.min(w, h) / 3, 1);
-            const echant = [];
-            for (let i = 0; i < n; i++) {
-                const a = pts[i], b = pts[(i + 1) % n], l = Math.hypot(b.x - a.x, b.y - a.y);
-                const k = Math.max(1, Math.ceil(l / pas));
-                for (let j = 0; j < k; j++) {
-                    const p = { x: a.x + (b.x - a.x) * j / k, y: a.y + (b.y - a.y) * j / k };
-                    if (p.x >= vue.x0 && p.x <= vue.x1 && p.y >= vue.y0 && p.y <= vue.y1) echant.push(p);
-                }
+        const chercher = () => {
+            let pose = null;
+            const tientDansZones = (r, ecart) => g.zones.every((z) => _coins(r).every((p) => _dedans(p.x, p.y, z.pts))
+                && _distRectContour(r, z.pts) >= ecart);
+            let secours = null;
+            const sCentre = (ref.cands[0]?.s ?? 0) * 0.5;
+            for (const c of ref.cands) {
+                const r = { x: c.x - w / 2, y: c.y - h / 2, w, h };
+                if (secours && c.s < sCentre) break;
+                if (!dansVue(r) || !tientDansZones(r, marge) || !libre(r)) continue;
+                if (c.s >= sCentre && tientDansZones(r, bande + marge) && loinDesTraits(r)) { pose = r; break; }
+                secours ??= r;
             }
-            const cands = [];
-            for (const p of echant) {
-                for (const d of ecarts) {
-                    for (const [x, y] of [
-                        [p.x + d, p.y - h / 2], [p.x - d - w, p.y - h / 2], [p.x - w / 2, p.y - d - h], [p.x - w / 2, p.y + d],
-                        [p.x + d, p.y - d - h], [p.x - d - w, p.y - d - h], [p.x + d, p.y + d], [p.x - d - w, p.y + d],
-                    ]) {
-                        // Estimation : distance de l'extrémité du soulignement la plus proche au point du contour.
-                        const e = Math.min(Math.hypot(x - p.x, y + h - p.y), Math.hypot(x + w - p.x, y + h - p.y));
-                        cands.push({ x, y, e });
+            pose ??= secours;
+            if (pose) pose = { ...pose, dedans: true, trait: null };
+            // 2) Hors zone, au plus près du contour : points pris tout le long de la limite (partie visible), étiquette
+            //    posée contre chacun d'eux (à droite, à gauche, dessus, dessous, en diagonale), à des écarts croissants.
+            //    Les positions sont essayées de la plus proche à la plus éloignée : la première libre l'emporte.
+            if (!pose) {
+                const pts = ref.pts, n = pts.length;
+                let perim = 0;
+                for (let i = 0; i < n; i++) perim += Math.hypot(pts[(i + 1) % n].x - pts[i].x, pts[(i + 1) % n].y - pts[i].y);
+                const pas = Math.max(perim / 160, Math.min(w, h) / 3, 1);
+                const echant = [];
+                for (let i = 0; i < n; i++) {
+                    const a = pts[i], b = pts[(i + 1) % n], l = Math.hypot(b.x - a.x, b.y - a.y);
+                    const k = Math.max(1, Math.ceil(l / pas));
+                    for (let j = 0; j < k; j++) {
+                        const p = { x: a.x + (b.x - a.x) * j / k, y: a.y + (b.y - a.y) * j / k };
+                        if (p.x >= vue.x0 && p.x <= vue.x1 && p.y >= vue.y0 && p.y <= vue.y1) echant.push(p);
                     }
                 }
-            }
-            cands.sort((a, b) => a.e - b.e);
-            for (const c of cands) {
-                const r = { x: c.x, y: c.y, w, h };
-                if (!dansVue(r) || !libre(r) || !loinDesTraits(r)) continue;
-                if (g.zones.some((z) => _contourDansRect(r, z.pts) || _coins(r).some((p) => _dedans(p.x, p.y, z.pts)))) continue;
-                // Trait de rappel : de l'extrémité du soulignement la plus proche jusqu'au contour.
-                let trait = null;
-                for (const b of [{ x: r.x, y: r.y + r.h }, { x: r.x + r.w, y: r.y + r.h }]) {
-                    const q = plusProcheContour(b.x, b.y, ref.pts);
-                    if (!trait || q.d < trait.d) trait = { x1: b.x, y1: b.y, x2: q.x, y2: q.y, d: q.d };
+                const cands = [];
+                for (const p of echant) {
+                    for (const d of ecarts) {
+                        for (const [x, y] of [
+                            [p.x + d, p.y - h / 2], [p.x - d - w, p.y - h / 2], [p.x - w / 2, p.y - d - h], [p.x - w / 2, p.y + d],
+                            [p.x + d, p.y - d - h], [p.x - d - w, p.y - d - h], [p.x + d, p.y + d], [p.x - d - w, p.y + d],
+                        ]) {
+                            // Estimation : distance de l'extrémité du soulignement la plus proche au point du contour.
+                            const e = Math.min(Math.hypot(x - p.x, y + h - p.y), Math.hypot(x + w - p.x, y + h - p.y));
+                            cands.push({ x, y, e });
+                        }
+                    }
                 }
-                const ux = (trait.x2 - trait.x1) / (trait.d || 1), uy = (trait.y2 - trait.y1) / (trait.d || 1);
-                for (const k of [penetration, penetration / 2]) {
-                    const x = trait.x2 + ux * k, y = trait.y2 + uy * k;
-                    if (_dedans(x, y, ref.pts)) { trait.x2 = x; trait.y2 = y; break; }
+                cands.sort((a, b) => a.e - b.e);
+                for (const c of cands) {
+                    const r = { x: c.x, y: c.y, w, h };
+                    if (!dansVue(r) || !libre(r) || !loinDesTraits(r)) continue;
+                    if (g.zones.some((z) => _contourDansRect(r, z.pts) || _coins(r).some((p) => _dedans(p.x, p.y, z.pts)))) continue;
+                    // Trait de rappel : de l'extrémité du soulignement la plus proche jusqu'au contour.
+                    let trait = null;
+                    for (const b of [{ x: r.x, y: r.y + r.h }, { x: r.x + r.w, y: r.y + r.h }]) {
+                        const q = plusProcheContour(b.x, b.y, ref.pts);
+                        if (!trait || q.d < trait.d) trait = { x1: b.x, y1: b.y, x2: q.x, y2: q.y, d: q.d };
+                    }
+                    const ux = (trait.x2 - trait.x1) / (trait.d || 1), uy = (trait.y2 - trait.y1) / (trait.d || 1);
+                    for (const k of [penetration, penetration / 2]) {
+                        const x = trait.x2 + ux * k, y = trait.y2 + uy * k;
+                        if (_dedans(x, y, ref.pts)) { trait.x2 = x; trait.y2 = y; break; }
+                    }
+                    pose = { ...r, dedans: false, trait: { x1: trait.x1, y1: trait.y1, x2: trait.x2, y2: trait.y2 } };
+                    break;
                 }
-                pose = { ...r, dedans: false, trait: { x1: trait.x1, y1: trait.y1, x2: trait.x2, y2: trait.y2 } };
-                break;
             }
-        }
+            return pose;
+        };
+        eviter = evites.length > 0;
+        let pose = chercher();
+        if (!pose && eviter) { eviter = false; pose = chercher(); }
         if (!pose) continue; // aucune place libre : pas d'étiquette plutôt qu'un texte sur un autre
         prises.push({ x: pose.x, y: pose.y, w: pose.w, h: pose.h });
         if (pose.trait) {
@@ -290,4 +297,24 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
         res.push({ lignes, blocs, ...pose });
     }
     return res;
+}
+
+const _DECALAGES_ETIQUETTE = [];
+for (let dx = -96; dx <= 96; dx += 8) for (let dy = -45; dy <= 45; dy += 5) _DECALAGES_ETIQUETTE.push([dx, dy]);
+_DECALAGES_ETIQUETTE.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+
+export function placerEtiquetteEspace({ cx, cy, contour, essais, borner, boite, libre, evites = [], marge = 0.5 }) {
+    const position = (x0, y0) => { const [x, y] = borner(x0, y0); return { x, y, rect: boite(x, y) }; };
+    const sansChiffre = (p) => !evites.some((e) => _recouvre(p.rect, e, marge));
+    let defaut = null;
+    for (const [dx, dy] of essais) {
+        const p = position(cx + dx, cy + dy);
+        if (libre(p.rect)) { defaut = p; break; }
+    }
+    if (!defaut || sansChiffre(defaut)) return defaut;
+    for (const [dx, dy] of _DECALAGES_ETIQUETTE) {
+        const p = position(defaut.x + dx, defaut.y + dy);
+        if (_dedans(p.x, p.y, contour) && sansChiffre(p) && libre(p.rect)) return p;
+    }
+    return defaut;
 }

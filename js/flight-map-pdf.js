@@ -14,7 +14,7 @@ import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
 import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 import { dessinerSvgPdf, lisereTraces } from './pdf-svg.js';
-import { placerEtiquettesRdp, RTBA_STYLE } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, placerEtiquetteEspace, RTBA_STYLE } from './rdp-etiquettes.js';
 import { traitsLimite } from './fir-limites.js';
 import { symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
 import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau, anneauxPrn, anneauPrincipal } from './survol-reglemente.js';
@@ -227,6 +227,7 @@ function _obstaclesPdf(doc, d, xy, map) {
         occupes.push([ox, oy, ox + vb.w * s, oy + vb.h * s]);
     }
     const chiffres = [];
+    const boites = [];
     for (const o of tries) {
         const [x, y] = xy(o.lat, o.lon);
         if (!dedans(x, y)) continue;
@@ -243,10 +244,12 @@ function _obstaclesPdf(doc, d, xy, map) {
         const boite = [lx, haut - 0.3, lx + Math.max(w1, w2), l2 + 1];
         if (!libre(boite)) continue;
         occupes.push(boite);
+        boites.push({ x: boite[0], y: boite[1], w: boite[2] - boite[0], h: boite[3] - boite[1] });
         if (e.sommet) chiffres.push({ t: e.sommet, x: lx, y: l1, w: w1, size: OBST_PDF.taille + 0.6, italic: true });
         if (e.hauteur) chiffres.push({ t: e.hauteur, x: lx, y: l2, w: w2, size: OBST_PDF.taille, italic: false });
     }
     return {
+        boites,
         fonds: () => {
             doc.setGState(new doc.GState({ opacity: 0.7 }));
             doc.setFillColor(255, 255, 255);
@@ -451,7 +454,7 @@ function _rectsOverlap(a, b) {
 // Références des zones R, P, D (comme sur la carte) : au centre de la zone, une ligne par zone superposée ;
 // sans place dedans, juste à côté, soulignées et reliées à la zone par un trait fin de la même couleur.
 const RDP_PDF = { taille: 6, ligne: 6.6, pad: 1.2, barre: 19, ecartBarre: 1.4, cadre: 3, ecartSousBlocs: 3.5 };
-function _rdpEtiquettesPdf(doc, zones, area, occupes) {
+function _rdpEtiquettesPdf(doc, zones, area, occupes, evites = []) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(RDP_PDF.taille);
     const sousBlocsDe = (blocs) => {
@@ -490,7 +493,7 @@ function _rdpEtiquettesPdf(doc, zones, area, occupes) {
     };
     const vue = { x0: area.x + 3, y0: area.y + 3, x1: area.x + area.w - 3, y1: area.y + area.h - 3 };
     const cadre = { x0: area.x, y0: area.y, x1: area.x + area.w, y1: area.y + area.h };
-    const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 1, ecarts: [4, 6, 9, 14, 20], bande: HACHURE_PDF.bande });
+    const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, evites, mesure, marge: 1, ecarts: [4, 6, 9, 14, 20], bande: HACHURE_PDF.bande });
     const col = _hex(zones[0].color);
     for (const p of poses) {
         if (typeof doc.GState === 'function') {
@@ -832,7 +835,8 @@ export function drawFlightMapPage(doc, d) {
         if (maxX - minX < 20 || maxY - minY < 12) continue;
         const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
         if (cx < map.x + 8 || cx > map.x + map.w - 8 || cy < map.y + 8 || cy > map.y + map.h - 8) continue;
-        labelCands.push({ cx, cy, zone, area: (maxX - minX) * (maxY - minY) });
+        const contour = dec[0].map((p) => { const [x, y] = xy(p[0], p[1]); return { x, y }; });
+        labelCands.push({ cx, cy, zone, contour, area: (maxX - minX) * (maxY - minY) });
     }
     const chiffresObstacles = _obstaclesPdf(doc, d.obstacles, xy, map);
     for (const t of d.trianglesIfr || []) _triangleIfrPdf(doc, t, xy);
@@ -1177,38 +1181,40 @@ export function drawFlightMapPage(doc, d) {
                     [0, -42], [0, 42], [-95, 0], [95, 0],
                     [-95, -21], [-95, 21], [95, -21], [95, 21]]
                 : [[0, 0]];
-            for (const [dx, dy] of tries) {
-                let cx = c.cx + dx, cy = c.cy + dy;
-                cx = Math.min(Math.max(cx, map.x + w / 2 + 3), map.x + map.w - w / 2 - 3);
-                cy = Math.min(Math.max(cy, map.y + hs / 2 + 6), map.y + map.h - hs / 2 - 6);
-                if (cx < map.x + 8 || cx > map.x + map.w - 8
-                    || cy < map.y + 8 || cy > map.y + map.h - 8) continue;
-                const rect = freq
-                    ? { x: cx - w / 2 - 1, y: cy - (compact ? 6.5 : 7), w: w + 2, h: compact ? 14 : hs + 1 }
-                    : { x: cx - w / 2, y: cy - 6, w, h: hs };
-                if (!place(rect)) continue;
-                if (c.zone.cls) {
-                    // Carré de classe comme sur la carte OACI : lettre blanche sur la couleur de la zone.
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(6);
-                    const tw = doc.getTextWidth(c.zone.label || '');
-                    const x0 = cx - (clsW + tw) / 2;
-                    doc.setFillColor(..._hex(c.zone.color));
-                    doc.rect(x0, cy - 5.2, 5.4, 6.2, 'F');
-                    _label(doc, c.zone.cls, x0 + 2.7, cy - 0.3, { size: 5.6, color: [255, 255, 255], align: 'center' });
-                    _label(doc, c.zone.label, x0 + clsW, cy, { size: 6, bold: true, color: _hex(c.zone.color) });
-                } else {
-                    _label(doc, c.zone.label, cx, cy, { size: 6, bold: true, color: INK, align: 'center' });
-                }
-                if (!compact && c.zone.sub) {
-                    _label(doc, c.zone.sub, cx, cy + 5, { size: 4.8, bold: true, color: INK, align: 'center' });
-                }
-                if (freq) {
-                    _label(doc, freq, cx, cy + (compact ? 5.5 : 11), { size: 5, bold: true, color: INK, align: 'center', maxW: 130 });
-                }
-                return true;
+            const pose = placerEtiquetteEspace({
+                cx: c.cx, cy: c.cy, contour: c.contour, essais: tries, evites: chiffresObstacles?.boites,
+                borner: (x, y) => [
+                    Math.min(Math.max(x, map.x + Math.max(w / 2 + 3, 8)), map.x + map.w - Math.max(w / 2 + 3, 8)),
+                    Math.min(Math.max(y, map.y + hs / 2 + 6), map.y + map.h - hs / 2 - 6),
+                ],
+                boite: (x, y) => (freq
+                    ? { x: x - w / 2 - 1, y: y - (compact ? 6.5 : 7), w: w + 2, h: compact ? 14 : hs + 1 }
+                    : { x: x - w / 2, y: y - 6, w, h: hs }),
+                libre: (r) => !place.placed.some((o) => _rectsOverlap(o, r)),
+            });
+            if (!pose) return false;
+            place.placed.push(pose.rect);
+            const { x: cx, y: cy } = pose;
+            if (c.zone.cls) {
+                // Carré de classe comme sur la carte OACI : lettre blanche sur la couleur de la zone.
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6);
+                const tw = doc.getTextWidth(c.zone.label || '');
+                const x0 = cx - (clsW + tw) / 2;
+                doc.setFillColor(..._hex(c.zone.color));
+                doc.rect(x0, cy - 5.2, 5.4, 6.2, 'F');
+                _label(doc, c.zone.cls, x0 + 2.7, cy - 0.3, { size: 5.6, color: [255, 255, 255], align: 'center' });
+                _label(doc, c.zone.label, x0 + clsW, cy, { size: 6, bold: true, color: _hex(c.zone.color) });
+            } else {
+                _label(doc, c.zone.label, cx, cy, { size: 6, bold: true, color: INK, align: 'center' });
             }
-            return false;
+            if (!compact && c.zone.sub) {
+                _label(doc, c.zone.sub, cx, cy + 5, { size: 4.8, bold: true, color: INK, align: 'center' });
+            }
+            if (freq) {
+                _label(doc, freq, cx, cy + (compact ? 5.5 : 11), { size: 5, bold: true, color: INK, align: 'center', maxW: 130 });
+            }
+            return true;
         };
         let done = attempt(false);
         if (!done && freq && c.zone.sub) done = attempt(true);
@@ -1225,7 +1231,7 @@ export function drawFlightMapPage(doc, d) {
         }
         // Flèche du nord (en haut à droite) et échelle (en bas à gauche), dessinées ensuite : places réservées.
         const reserves = [{ x: map.x + map.w - 24, y: map.y + 3, w: 16, h: 34 }, { x: map.x + 3, y: map.y + map.h - 22, w: 130, h: 19 }];
-        _rdpEtiquettesPdf(doc, rdpZones, map, [...place.placed, ...routeBoites, ...reserves]);
+        _rdpEtiquettesPdf(doc, rdpZones, map, [...place.placed, ...routeBoites, ...reserves], chiffresObstacles?.boites);
     }
     const nx = map.x + map.w - 16;
     const nyTop = map.y + 7, nyBot = map.y + 30;

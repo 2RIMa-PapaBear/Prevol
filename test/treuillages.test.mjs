@@ -10,7 +10,7 @@ import { _expandFileItem, _geometryToLatLngs } from '../js/airspaces.js';
 import { computeMapBounds, drawFlightMapPage } from '../js/flight-map-pdf.js';
 import { svgElements, lisereTraces } from '../js/pdf-svg.js';
 import { computeRouteAirspaces } from '../js/airspace-profile.js';
-import { zoneFaibleSuperficie } from '../js/rdp-etiquettes.js';
+import { zoneFaibleSuperficie, placerEtiquetteEspace, placerEtiquettesRdp } from '../js/rdp-etiquettes.js';
 
 const lire = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const site = (nom, ...rem) => ({ nom, volumes: [{ rem }] });
@@ -135,6 +135,66 @@ test('Légende SCAN OACI 2026 [R150] : sur le PDF, altitude et hauteur d’un ob
         assert.ok(k > finRoute && k < activite, `fond blanc sous ${chiffre}, entre le trait et l’activité`);
         assert.equal(journal.slice(0, k).filter(([m]) => m === 'setFillColor').at(-1).slice(1).join(), '255,255,255');
     }
+});
+
+const touche = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const etiquette = (options) => placerEtiquetteEspace({
+    cx: 100, cy: 100, contour: [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }], essais: [[0, 0], [0, 21]],
+    borner: (x, y) => [x, y], boite: (x, y) => ({ x: x - 20, y: y - 7, w: 40, h: 14 }), libre: () => true, ...options,
+});
+
+test('étiquette d’espace : au centre si rien ne gêne, déplacée au plus près sans quitter l’espace si un chiffre d’obstacle est dessous', () => {
+    assert.deepEqual([etiquette({}).x, etiquette({}).y], [100, 100]);
+    assert.deepEqual([etiquette({ evites: [{ x: 160, y: 160, w: 15, h: 10 }] }).x, etiquette({}).y], [100, 100]);
+    const chiffre = { x: 95, y: 97, w: 15, h: 10 };
+    const p = etiquette({ evites: [chiffre] });
+    assert.ok(!touche(p.rect, chiffre));
+    assert.ok(Math.hypot(p.x - 100, p.y - 100) <= 20);
+    const etroit = [{ x: 60, y: 95 }, { x: 140, y: 95 }, { x: 140, y: 200 }, { x: 60, y: 200 }];
+    const q = etiquette({ evites: [chiffre], contour: etroit });
+    assert.ok(!touche(q.rect, chiffre) && q.y > 95 && q.x > 60 && q.x < 140);
+});
+
+test('étiquette d’espace : gardée à sa place si tout est couvert de chiffres, jamais supprimée à cause d’eux', () => {
+    const p = etiquette({ evites: [{ x: -500, y: -500, w: 2000, h: 2000 }] });
+    assert.deepEqual([p.x, p.y], [100, 100]);
+    assert.equal(etiquette({ libre: () => false }), null);
+    const occupe = { x: 80, y: 60, w: 40, h: 30 }, chiffre = { x: 95, y: 97, w: 15, h: 10 };
+    const q = etiquette({ evites: [chiffre], libre: (r) => !touche(r, occupe) });
+    assert.ok(!touche(q.rect, occupe) && !touche(q.rect, chiffre));
+});
+
+test('référence de zone R, P, D : évite les chiffres d’obstacles, gardée si aucune place ne les évite', () => {
+    const zones = [{ nom: 'R 1', pts: [{ x: 50, y: 50 }, { x: 250, y: 50 }, { x: 250, y: 250 }, { x: 50, y: 250 }] }];
+    const options = { vue: { x0: 0, y0: 0, x1: 300, y1: 300 }, mesure: () => ({ w: 20, h: 8 }) };
+    const [libre] = placerEtiquettesRdp(zones, options);
+    const chiffre = { x: libre.x, y: libre.y, w: 15, h: 10 };
+    const [evitee] = placerEtiquettesRdp(zones, { ...options, evites: [chiffre] });
+    assert.ok(!touche(evitee, chiffre) && evitee.dedans);
+    const [gardee] = placerEtiquettesRdp(zones, { ...options, evites: [{ x: -100, y: -100, w: 900, h: 900 }] });
+    assert.deepEqual([gardee.x, gardee.y], [libre.x, libre.y]);
+});
+
+test('sur le PDF, le nom d’une TMA ne couvre pas l’altitude d’un obstacle', async () => {
+    globalThis.self ??= globalThis;
+    const module = await import('../vendor/jspdf.umd.min.js');
+    const jsPDF = module.default?.jsPDF || globalThis.jspdf?.jsPDF;
+    const route = [{ code: 'ZZRA', lat: 47, lon: 1, role: 'dep' }, { code: 'ZZRB', lat: 47.05, lon: 1.6, role: 'dest' }];
+    const zones = [{ kind: 'TMA', label: 'TMA TEST', sub: '1500 - 4500', freq: '(120.275)', color: '#174294', rings: [[[47.08, 1.1], [47.08, 1.5], [47.24, 1.5], [47.24, 1.1], [47.08, 1.1]]] }];
+    const dessin = (obstacles) => {
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const lus = {}, texte = doc.text;
+        doc.text = function (t, x, y, ...r) { lus[t] = { x, y }; return texte.call(this, t, x, y, ...r); };
+        drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: computeMapBounds(route), tiles: null, route, alternates: [], zones, obstacles });
+        return lus;
+    };
+    const seul = dessin(null)['TMA TEST'];
+    const obstacles = { obstacles: [{ lat: 47.155, lon: 1.3, elevFt: 853, hFt: 412, cat: 0, type: 'Eolienne(s)' }], feux: [] };
+    const lus = dessin(obstacles);
+    const chiffre = { x: lus['853'].x, y: lus['853'].y - 4, w: 13, h: 10 };
+    const bloc = (p) => ({ x: p.x - 18, y: p.y - 6, w: 36, h: 18 });
+    assert.ok(touche(bloc(seul), chiffre), 'sans évitement, l’étiquette couvrirait le chiffre');
+    assert.ok(!touche(bloc(lus['TMA TEST']), chiffre));
 });
 
 test('activité d’un treuillage lue dans les remarques SIA', () => {
