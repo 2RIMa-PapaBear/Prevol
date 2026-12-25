@@ -2,7 +2,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { SITE, blocsNouveautes, coupe, echappe, envoie, lignesDuCommit } from './annonce-discord.mjs';
+import { SITE, blocsNouveautes, coupe, echappe, envoie, lignesAnnoncees } from './annonce-discord.mjs';
 
 const MAX_SUP = 8;
 const MAX_SUJET = 130;
@@ -66,7 +66,7 @@ async function principal() {
         .filter(f => !f.endsWith('.json') || !memeContenu(lit(avant, f), lit('HEAD', f)));
     const sup = (ref) => JSON.parse(lit(ref, 'data/sup-sia.json')).items;
     const messages = git('log', '--format=%B%x00', `${avant}..HEAD`).split('\0').filter(m => m.trim());
-    const lignes = messages.flatMap(lignesDuCommit).filter(l => l.cle === 'donnees').map(l => l.texte);
+    const lignes = lignesAnnoncees(messages).filter(l => l.cle === 'donnees').map(l => l.texte);
     const annonce = composeDonnees({ date: new Date(), fichiers, supAvant: sup(avant), supApres: sup('HEAD'), lignes, messages });
     if (process.argv.includes('--dry-run')) {
         console.log(`[${annonce.thread_name}]\n${annonce.content}`);

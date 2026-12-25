@@ -6,6 +6,7 @@ import {
     ATTENTE_MAX, FIDELITE_MOIS, appareilCompte, envoiTermine, envoiValide, jourUtc, jourValide, lireEtat, lundiDe, moisEcoules, noterUtilisation, premierDuMois, retirerEnvoyes,
 } from '../js/compteur-core.js';
 import { ENVOIS_PAR_JOUR, lignesACompter, lignesFidelite, limiteConservation, traiterCompteur } from '../serveur/compteur.mjs';
+import { initChoixCompteur, textesChoix } from '../js/compteur-page.js';
 import { onRequest } from '../functions/compteur.js';
 import { messageErreur, regrouper, texteFidelite, texteRapport } from '../scripts/compteur.mjs';
 
@@ -222,22 +223,25 @@ test('compteur : la fidélité en pourcentage, un tiret pour les mois à venir',
 test('compteur : les pages de confidentialité décrivent le comptage et ne promettent plus l’inverse', () => {
     const lire = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     const fr = lire('confidentialite.html'), en = lire('en/confidentialite.html');
-    assert.match(fr, /<h2>Comptage anonyme des appareils<\/h2>/);
-    assert.match(en, /<h2>Anonymous device count<\/h2>/);
+    assert.match(fr, /<h2 id="comptage">Comptage anonyme des appareils<\/h2>/);
+    assert.match(en, /<h2 id="count">Anonymous device count<\/h2>/);
     assert.match(fr, /mois\s+de votre première utilisation/);
     assert.match(en, /month of your first use/);
     assert.doesNotMatch(fr, /pas d'outil de mesure d'audience|ni traceur/);
     assert.doesNotMatch(en, /no audience measurement tool|no tracker/);
-    assert.match(lire('index.html'), /id="btn-compteur"[^>]+role="menuitemcheckbox"/);
+    for (const page of [fr, en]) {
+        assert.match(page, /<button[^>]+id="compteur-choix"/);
+        assert.match(page, /id="compteur-etat" role="status"/);
+        assert.match(page, /<script type="module" src="(\.\.\/)?js\/compteur-page\.js/);
+    }
 });
 
 async function appli(t, { hote = 'prevol-vfr.fr', installee = false } = {}) {
     const m = new Map();
-    const element = { attributs: {}, ecouteurs: [], setAttribute(k, v) { this.attributs[k] = v; }, addEventListener(_, f) { this.ecouteurs.push(f); } };
     const page = new EventTarget(), fenetre = new EventTarget();
-    page.getElementById = (id) => (id === 'btn-compteur' ? element : null);
+    page.getElementById = () => null;
     fenetre.matchMedia = () => ({ matches: installee });
-    const a = { envois: [], statut: 204, ms: MIDI, stockage: m, element };
+    const a = { envois: [], statut: 204, ms: MIDI, stockage: m };
     const poser = (nom, value) => {
         const avant = Object.getOwnPropertyDescriptor(globalThis, nom);
         Object.defineProperty(globalThis, nom, { value, configurable: true, writable: true });
@@ -271,7 +275,7 @@ async function appli(t, { hote = 'prevol-vfr.fr', installee = false } = {}) {
 
 test('compteur appli : rien au chargement, un seul envoi par jour au premier vrai geste', async (t) => {
     const a = await appli(t, { installee: true });
-    assert.deepEqual([a.envois.length, a.etat(), a.element.attributs['aria-checked']], [0, null, 'true']);
+    assert.deepEqual([a.envois.length, a.etat()], [0, null]);
     await a.geste('pointerdown', false);
     assert.equal(a.envois.length, 0);
     await a.geste('wheel');
@@ -300,16 +304,29 @@ test('compteur appli : hors ligne ou serveur en panne, l’envoi repart au retou
 
 test('compteur appli : refuser arrête tout, revenir ne recompte pas le jour même', async (t) => {
     const a = await appli(t);
+    t.mock.timers.enable({ apis: ['Date'], now: MIDI });
+    const ecouteurs = [];
+    const bouton = { addEventListener: (_, f) => ecouteurs.push(f) }, etat = {};
+    initChoixCompteur({ documentElement: { lang: 'fr' }, getElementById: (id) => (id === 'compteur-choix' ? bouton : etat) });
+    assert.deepEqual([bouton.textContent, etat.textContent], ['Ne pas compter cet appareil', 'Cet appareil est compté.']);
     await a.geste();
-    a.element.ecouteurs[0]();
-    assert.deepEqual([a.ui.comptageRefuse(), a.etat(), a.element.attributs['aria-checked']], [true, null, 'false']);
+    ecouteurs[0]();
+    assert.deepEqual([a.ui.comptageRefuse(), a.etat(), bouton.textContent, etat.textContent], [true, null, 'Compter à nouveau cet appareil', 'Cet appareil n’est pas compté.']);
     a.ms += 86400000;
+    t.mock.timers.setTime(a.ms);
     await a.geste();
     await a.reseau();
     assert.equal(a.envois.length, 1);
-    a.element.ecouteurs[0]();
+    ecouteurs[0]();
     await a.geste();
     assert.deepEqual([a.envois.length, a.ui.comptageRefuse(), a.etat()], [1, false, { jour: '2026-12-26', arrivee: null, attente: [] }]);
+});
+
+test('compteur : le choix en français et en anglais, sans effet sur une page sans bouton', () => {
+    assert.deepEqual(textesChoix('en', false), { bouton: 'Leave this device out', etat: 'This device is counted.' });
+    assert.deepEqual(textesChoix('en', true), { bouton: 'Count this device again', etat: 'This device is not counted.' });
+    assert.deepEqual(textesChoix('de', true), textesChoix('fr', true));
+    assert.doesNotThrow(() => initChoixCompteur({ getElementById: () => null }));
 });
 
 test('compteur appli : rien n’est envoyé hors de la prod', async (t) => {

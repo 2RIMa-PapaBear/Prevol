@@ -4407,18 +4407,18 @@ html:not(.theme-light) .sup-pdf { color: var(--c-info); }
 #contenu-principal:focus { outline: none; }
 /* Saisies forcées en majuscules : l'exemple reste en casse normale (« ex : LFPO ou Poitiers »). */
 :is(#route-from-input, #route-to-input, #route-escale-input, #icaoInput)::placeholder { text-transform: none; }
-:root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-compteur, #btn-theme, #btn-notice) {
+:root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-theme, #btn-notice) {
     display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 40px; padding: 0 12px;
     background: none; border: none; border-radius: var(--radius-sm); box-shadow: none; transform: none;
     color: var(--text-color); font: 600 var(--fs-corps) 'DM Sans', 'DM Sans Repli', sans-serif;
     text-align: left; cursor: pointer; white-space: nowrap;
 }
-:root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-compteur, #btn-theme, #btn-notice):hover { background: var(--hover-bg); color: var(--primary-text); }
-:is(#btn-night-rating, #btn-compteur) .settings-check { margin-left: auto; visibility: hidden; color: var(--primary-text); }
-:is(#btn-night-rating, #btn-compteur)[aria-checked="true"] .settings-check { visibility: visible; }
+:root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-theme, #btn-notice):hover { background: var(--hover-bg); color: var(--primary-text); }
+#btn-night-rating .settings-check { margin-left: auto; visibility: hidden; color: var(--primary-text); }
+#btn-night-rating[aria-checked="true"] .settings-check { visibility: visible; }
 :root .header-util .settings-menu svg { width: 16px; height: 16px; flex-shrink: 0; }
 @media (pointer: coarse) {
-    :root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-compteur, #btn-theme, #btn-notice) { min-height: 44px; }
+    :root .header-util .settings-menu :is(#btn-fleet, #btn-sync, #btn-night-rating, #btn-theme, #btn-notice) { min-height: 44px; }
 }
 
 /* ============ Message METAR/TAF brut replié sur une ligne ============ */

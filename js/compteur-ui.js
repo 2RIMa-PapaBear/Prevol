@@ -44,18 +44,11 @@ async function envoyer() {
 }
 
 export function initCompteur({ lieu = location, maintenant = Date.now } = {}) {
-    const bouton = document.getElementById('btn-compteur');
-    bouton?.setAttribute('aria-checked', String(!comptageRefuse()));
-    bouton?.addEventListener('click', () => {
-        const refus = !comptageRefuse();
-        refuserComptage(refus, maintenant());
-        bouton.setAttribute('aria-checked', String(!refus));
-    });
     const compte = () => appareilCompte({ lieu, refus: comptageRefuse(), automate: navigator.webdriver });
     let jourVu = null;
     const surGeste = (e) => {
         const jour = jourUtc(maintenant());
-        if (!e.isTrusted || jour === jourVu || e.target?.closest?.('#btn-compteur') || !compte()) return;
+        if (!e.isTrusted || jour === jourVu || !compte()) return;
         const etat = lire();
         if (!etat || !ecrire(noterUtilisation(etat, jour, estInstallee()))) return;
         jourVu = jour;

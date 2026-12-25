@@ -2,7 +2,7 @@ import { ANNONCES, ESSAI, annonceDuJour, jourDeParis } from '../scripts/annonce-
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { envoie } from '../scripts/annonce-discord.mjs';
+import { envoie, lignesAnnoncees } from '../scripts/annonce-discord.mjs';
 import { composeDonnees, heureDeParis, memeContenu } from '../scripts/annonce-donnees.mjs';
 
 const date = new Date('2026-12-25T17:00:00Z');
@@ -20,6 +20,15 @@ test('semaine : lignes « Discord: » et « Annonce-hebdo: » rangées par rubri
     assert.ok(ordre.every((n, i) => n > (ordre[i - 1] ?? -1)), String(ordre));
     assert.doesNotMatch(a.content, /Cartes VAC du nouveau cycle/);
     assert.match(a.content, /https:\/\/prevol-vfr\.fr$/);
+});
+
+test('semaine : « Discord-retrait: » écarte la ligne identique d\'un autre commit, et elle seule', () => {
+    const messages = ['A\n\nDiscord: nouveauté: Vue 3D\nDiscord: données: Cartes VAC', 'B\n\nDiscord: nouveauté: Vue 3D du vent', 'C\r\n\r\nDiscord-retrait: Vue 3D\r\n'];
+    assert.deepEqual(lignesAnnoncees(messages).map(l => l.texte), ['Cartes VAC', 'Vue 3D du vent']);
+    const a = composeDonnees({ ...sansSup, messages });
+    assert.match(a.content, /- Vue 3D du vent/);
+    assert.doesNotMatch(a.content, /- Vue 3D\n|retrait/);
+    assert.deepEqual(lignesAnnoncees(['A\n\nDiscord: données: Cartes VAC', 'B\n\nDiscord-retrait: Cartes VAC']), []);
 });
 
 test('semaine : sans ligne ni données, un fil qui le dit', () => {

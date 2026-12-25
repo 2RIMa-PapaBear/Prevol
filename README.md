@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-25** — Comptage anonyme : le refus se fait dans la page de confidentialité, à côté de son explication
 - **2026-12-25** — Comptage anonyme des appareils et fidélité par mois d'arrivée, sans identifiant, à refuser dans les Réglages
 - **2026-12-25** — Échelle du PDF : placée dans une partie libre de la carte quand un obstacle occupe son coin
 - **2026-12-25** — Espaces aériens : sur le PDF, les étiquettes se décalent pour ne plus couvrir les chiffres d'obstacles
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
 - **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
 - **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
-- **2026-12-23** — AIRAC 2026-12-24 : données SIA et 20 cartes VAC mises à jour, tous les treuillages sur la carte et le PDF, cartes VAC récupérées…
 <!-- fin journal -->
-<!-- docs:lastSha=ef2ec84d499eae4906497012ce5e2a52ac0096bc -->
+<!-- docs:lastSha=10b703e707daec782d76441fc64db01a7e110d79 -->
 
 
 

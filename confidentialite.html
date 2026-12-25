@@ -48,7 +48,7 @@
             <li><strong>Prévol ne vous demande aucune donnée personnelle</strong> : pas de compte,
                 pas d'inscription, pas de publicité.</li>
             <li>L'application <strong>compte les appareils qui l'utilisent</strong>, sans identifiant.
-                Ce comptage anonyme se désactive dans les Réglages.</li>
+                Ce comptage anonyme se désactive <a href="#comptage">plus bas sur cette page</a>.</li>
             <li>Vos réglages, vos favoris et vos vols enregistrés restent <strong>sur votre appareil</strong>.
                 Si vous activez la <strong>synchronisation</strong> (facultative), ils partent sur le serveur
                 sous forme de <strong>blocs chiffrés</strong> que l'éditeur ne peut pas lire.</li>
@@ -98,7 +98,7 @@
            pendant 30 jours au plus. Ce que vous effacez peut donc rester
            jusqu'à 30 jours dans ces copies, toujours chiffré.</p>
 
-        <h2>Comptage anonyme des appareils</h2>
+        <h2 id="comptage">Comptage anonyme des appareils</h2>
         <p>Pour savoir combien d'appareils utilisent Prévol, l'application envoie un « +1 » à votre premier geste
            de la journée. Ce message contient la date du jour, si c'est votre première utilisation de la semaine ou
            du mois, et si Prévol est installé ou ouvert dans le navigateur. Une fois par mois, il indique aussi le mois
@@ -108,9 +108,11 @@
            pendant 25 mois au plus. L'empreinte de votre adresse IP limite le nombre d'envois par jour. Elle n'est
            pas liée aux totaux, et elle est effacée à la première demande reçue après minuit (heure UTC).
            Ces totaux servent seulement à l'éditeur et ne sont croisés avec aucune autre donnée.</p>
-        <p>Pour ne pas être compté, décochez <strong>Réglages › Comptage anonyme</strong>. L'application
+        <p>Vous pouvez refuser ce comptage avec le bouton ci-dessous, sur chaque appareil concerné. L'application
            n'envoie alors plus rien et efface les dates gardées sur l'appareil. Les totaux déjà enregistrés ne peuvent
            pas être corrigés, car rien ne permet d'y retrouver votre appareil.</p>
+        <p><button type="button" id="compteur-choix" class="bouton bouton--discret">Ne pas compter cet appareil</button>
+           <span id="compteur-etat" role="status"></span></p>
 
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>
@@ -184,5 +186,6 @@
     });
 </script>
 <script src="js/langue-site.js?v=1.0" defer></script>
+<script type="module" src="js/compteur-page.js?v=1.0"></script>
 </body>
 </html>

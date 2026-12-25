@@ -32,11 +32,16 @@ export function lignesDuCommit(message) {
     });
 }
 
+export function lignesAnnoncees(messages) {
+    const retirees = new Set(messages.flatMap(m => [...m.matchAll(/^Discord-retrait\s*:\s*(.+)$/gim)].map(r => r[1].trim())));
+    return messages.flatMap(lignesDuCommit).filter(l => !retirees.has(l.texte));
+}
+
 // Lignes « Discord: » (ou « Annonce-hebdo: ») des commits, sauf les données,
 // rangées en blocs par rubrique, dans la limite de `budget` caractères.
 export function blocsNouveautes(messages, budget = MAX_CORPS) {
     const vues = new Set();
-    const lignes = messages.flatMap(lignesDuCommit).filter(({ cle, texte }) => cle !== 'donnees' && !vues.has(texte) && vues.add(texte));
+    const lignes = lignesAnnoncees(messages).filter(({ cle, texte }) => cle !== 'donnees' && !vues.has(texte) && vues.add(texte));
     const blocs = [];
     let taille = 0;
     let reste = 0;
