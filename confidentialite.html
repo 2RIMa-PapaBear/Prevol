@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBFCFE">
 <title>Politique de confidentialité | Prévol</title>
-<meta name="description" content="Confidentialité de Prévol : ni compte, ni publicité, ni traceur. Vos réglages restent sur votre appareil ; la synchronisation facultative est chiffrée.">
+<meta name="description" content="Confidentialité de Prévol : ni compte, ni publicité, ni pistage. Vos réglages restent sur votre appareil ; la synchronisation facultative est chiffrée.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://prevol-vfr.fr/confidentialite">
 <link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/confidentialite">
@@ -37,7 +37,7 @@
 
     <div class="gd-hero">
         <h1>Politique de confidentialité</h1>
-        <p>Prévol n'a ni compte utilisateur, ni publicité, ni traceur. Cette page décrit simplement
+        <p>Prévol n'a ni compte utilisateur, ni publicité, ni pistage. Cette page décrit simplement
            ce qui est stocké sur votre appareil et ce qui circule sur le réseau.</p>
     </div>
 
@@ -46,7 +46,9 @@
         <h2>En résumé</h2>
         <ul>
             <li><strong>Prévol ne vous demande aucune donnée personnelle</strong> : pas de compte,
-                pas d'inscription, pas de publicité, pas d'outil de mesure d'audience.</li>
+                pas d'inscription, pas de publicité.</li>
+            <li>L'application <strong>compte les appareils qui l'utilisent</strong>, sans identifiant.
+                Ce comptage anonyme se désactive dans les Réglages.</li>
             <li>Vos réglages, vos favoris et vos vols enregistrés restent <strong>sur votre appareil</strong>.
                 Si vous activez la <strong>synchronisation</strong> (facultative), ils partent sur le serveur
                 sous forme de <strong>blocs chiffrés</strong> que l'éditeur ne peut pas lire.</li>
@@ -64,6 +66,7 @@
             <tr><td>Dernier terrain, fond de carte, rayon NOTAM, thème</td><td>Vos préférences d'affichage</td></tr>
             <tr><td>Flotte (masses, bras, carburant)</td><td>Les caractéristiques des avions que vous saisissez</td></tr>
             <tr><td>Caches (IndexedDB)</td><td>Base des terrains, données météo récentes (30 min max), Sup AIP (24 h), profils de relief, pour le fonctionnement hors ligne</td></tr>
+            <tr><td>Comptage anonyme</td><td>Date du dernier jour compté, mois de première utilisation (oublié après 12 mois), comptages en attente d'envoi (31 au plus) et votre refus éventuel</td></tr>
             <tr><td>Vols enregistrés (si suivi GPS activé)</td><td>Trace de vos 50 derniers vols : positions, altitudes, vitesses et heures</td></tr>
         </table>
         <p>Pour tout effacer : paramètres de votre navigateur → « Données de site » pour
@@ -94,6 +97,20 @@
            et garde les copies 30 jours. Cloudflare garde aussi l'historique de la base, empreintes comprises,
            pendant 30 jours au plus. Ce que vous effacez peut donc rester
            jusqu'à 30 jours dans ces copies, toujours chiffré.</p>
+
+        <h2>Comptage anonyme des appareils</h2>
+        <p>Pour savoir combien d'appareils utilisent Prévol, l'application envoie un « +1 » à votre premier geste
+           de la journée. Ce message contient la date du jour, si c'est votre première utilisation de la semaine ou
+           du mois, et si Prévol est installé ou ouvert dans le navigateur. Une fois par mois, il indique aussi le mois
+           de votre première utilisation, pour savoir combien d'appareils reviennent. Il ne contient
+           <strong>aucun identifiant</strong>, aucun terrain, aucune position et rien sur votre navigation.</p>
+        <p>Le serveur (Cloudflare, base D1 en Europe) ne garde que des totaux par jour, par semaine, par mois et par mois d'arrivée,
+           pendant 25 mois au plus. L'empreinte de votre adresse IP limite le nombre d'envois par jour. Elle n'est
+           pas liée aux totaux, et elle est effacée à la première demande reçue après minuit (heure UTC).
+           Ces totaux servent seulement à l'éditeur et ne sont croisés avec aucune autre donnée.</p>
+        <p>Pour ne pas être compté, décochez <strong>Réglages › Comptage anonyme</strong>. L'application
+           n'envoie alors plus rien et efface les dates gardées sur l'appareil. Les totaux déjà enregistrés ne peuvent
+           pas être corrigés, car rien ne permet d'y retrouver votre appareil.</p>
 
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>

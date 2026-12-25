@@ -419,23 +419,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-25** — Comptage anonyme des appareils et fidélité par mois d'arrivée, sans identifiant, à refuser dans les Réglages
+- **2026-12-25** — Échelle du PDF : placée dans une partie libre de la carte quand un obstacle occupe son coin
+- **2026-12-25** — Espaces aériens : sur le PDF, les étiquettes se décalent pour ne plus couvrir les chiffres d'obstacles
+- **2026-12-25** — Obstacles : altitude et hauteur lisibles sur le PDF, dessinées par-dessus le trait de route et les symboles d'activités
+- **2026-12-25** — Treuillages : planeurs et cercles tiretés cernés de blanc sur le PDF, fond blanc sous la mention CABLE
+- **2026-12-24** — Treuillages : symbole et numéro dessinés par-dessus le trait de route sur le PDF, fond blanc sous le mot CABLE
+- **2026-12-24** — Contrôle hebdomadaire des cartes VAC : comparaison avec l'édition en ligne du SIA et Issue GitHub en cas d'écart
+- **2026-12-24** — AIRAC: données SIA, fréquences eAIP, sup AIP et cartes VAC (2026-12-24)
+- **2026-12-24** — Guides METAR, TAF et vent traversier : liens vers la météo des aérodromes, en français et en anglais ; le rapport Search Console suit aussi…
 - **2026-12-24** — AIRAC 2026-12-24 : fréquences, distances déclarées, itinéraires VFR et données de Belgique et du Luxembourg au nouveau cycle
 - **2026-12-23** — Synchronisation et relais météo : limite de demandes par réseau, ménage des données abandonnées
 - **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
 - **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
 - **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
 - **2026-12-23** — AIRAC 2026-12-24 : données SIA et 20 cartes VAC mises à jour, tous les treuillages sur la carte et le PDF, cartes VAC récupérées…
-- **2026-12-23** — Cartes VAC : page de travers redressée dans l'image, 22 cartes ne partent plus de 100 m à 20 km de leur terrain
-- **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
-- **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
-- **2026-12-23** — NOTAM : quand SOFIA ne répond plus, le message évoque la limite de dossiers du jour, la reprise à 00:00 UTC et renvoie vers le BRIA
-- **2026-12-23** — Cartes VAC : image redressée en Mercator, 19 cartes de grande étendue n'apparaissent plus décalées de 24 à 291 m vers le nord (EBOS, EBBE,…
-- **2026-12-23** — Cartes VAC : 26 cartes recalées sur la piste après contrôle des 436 sur orthophoto ; seuils faux du SIA corrigés (LFQW 26, LFNE 33R, LFMZ…
-- **2026-12-23** — Cartes VAC : LFOI, LFCT, LFKA, LFIV et LFKO recalées sur la piste (61 à 151 m d'écart) ; « calage approximatif » affiché quand la piste…
-- **2026-12-23** — AIRAC: fréquences eAIP + sup AIP (2026-12-23)
-- **2026-12-23** — Annonce Discord programmée : notification pour tous les membres [skip ci]
 <!-- fin journal -->
-<!-- docs:lastSha=3cf447dfd22d669a86533f5faef8ddf4c940606f -->
+<!-- docs:lastSha=ef2ec84d499eae4906497012ce5e2a52ac0096bc -->
 
 
 

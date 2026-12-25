@@ -723,6 +723,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
     // Synchronisation des appareils par code secret (js/sync-ui.js, menu Réglages).
     chargerModule('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
+    chargerModule('./compteur-ui.js').then(m => m.initCompteur()).catch(() => {});
     document.getElementById('tafInput').addEventListener('input', handleInput);
     document.getElementById('tafInput').addEventListener('scroll', handleScroll);
     const _tafInput = document.getElementById('tafInput');

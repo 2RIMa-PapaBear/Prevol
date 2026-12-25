@@ -112,7 +112,7 @@ test('déménagement : un dossier sans PDF n’est pas repris', async () => {
     assert.equal(w.indexedDB.bases.get('prevol-dossier')?.stores.dossier.lignes.size ?? 0, 0);
 });
 
-const ABANDONNEES = ['night-mode-enabled', 'fp-leg2', 'prevol-demenage'];
+const ABANDONNEES = ['night-mode-enabled', 'fp-leg2', 'prevol-demenage', 'compteur-etat', 'compteur-refus'];
 const RETELECHARGEES = ['metars-recents', 'prevol-azba-v1', 'magvar-cache-v2', 'airport-tz'];
 
 test('déménagement : toute clé de stockage de l’appli est reprise, ou écartée exprès', async () => {

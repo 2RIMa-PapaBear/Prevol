@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBFCFE">
 <title>Privacy policy | Prévol</title>
-<meta name="description" content="Privacy at Prévol: no account, no advertising, no tracker. Your settings stay on your device; the optional synchronisation is encrypted.">
+<meta name="description" content="Privacy at Prévol: no account, no advertising, no tracking. Your settings stay on your device; the optional synchronisation is encrypted.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://prevol-vfr.fr/en/confidentialite">
 <link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/confidentialite">
@@ -35,14 +35,15 @@
 
     <div class="gd-hero">
         <h1>Privacy policy</h1>
-        <p>Prévol has no user account, no advertising and no tracker. This page simply describes what is stored on your device and what travels over the network. It is a translation of the <a href="../confidentialite.html" hreflang="fr">French privacy policy</a>.</p>
+        <p>Prévol has no user account, no advertising and no tracking. This page simply describes what is stored on your device and what travels over the network. It is a translation of the <a href="../confidentialite.html" hreflang="fr">French privacy policy</a>.</p>
     </div>
 
     <div class="gd-body">
 
         <h2>In short</h2>
         <ul>
-            <li><strong>Prévol asks you for no personal data</strong>: no account, no sign-up, no advertising, no audience measurement tool.</li>
+            <li><strong>Prévol asks you for no personal data</strong>: no account, no sign-up, no advertising.</li>
+            <li>The app <strong>counts the devices that use it</strong>, with no identifier. This anonymous count can be turned off in the Settings.</li>
             <li>Your settings, favourites and recorded flights stay <strong>on your device</strong>. If you turn on <strong>synchronisation</strong> (optional), they go to the server as <strong>encrypted blocks</strong> that the publisher cannot read.</li>
             <li>Your <strong>GPS coordinates stay on the device</strong>: the nearest airfield and the flight tracking are worked out there. They only leave it inside synchronised flights, encrypted.</li>
         </ul>
@@ -56,6 +57,7 @@
             <tr><td>Last airfield, base map, NOTAM radius, theme</td><td>Your display preferences</td></tr>
             <tr><td>Fleet (weights, arms, fuel)</td><td>The characteristics of the aircraft you enter</td></tr>
             <tr><td>Caches (IndexedDB)</td><td>Airfield database, recent weather data (30 min max), SUP AIP (24 h), terrain profiles, for offline use</td></tr>
+            <tr><td>Anonymous count</td><td>Date of the last day counted, month of first use (forgotten after 12 months), counts waiting to be sent (31 at most) and your refusal, if any</td></tr>
             <tr><td>Recorded flights (if GPS tracking is on)</td><td>Track of your last 50 flights: positions, altitudes, speeds and times</td></tr>
         </table>
         <p>To erase everything: your browser's settings → "Site data" for prevol-vfr.fr → delete.</p>
@@ -71,6 +73,11 @@
         </table>
         <p>Your blocks are erased at your request ("Delete from the server") or after 400 days without use. If the database is full, this drops to 180 days, and to 30 days for a code that was never used again. Without your code, neither the publisher nor anyone else can read this data, find it or link it to you; this is also why a lost code cannot be recovered.</p>
         <p>The publisher copies this database to their computer four times a day, without the IP address hashes, and keeps the copies for 30 days. Cloudflare also keeps the history of the database, hashes included, for up to 30 days. What you erase can therefore remain in these copies for up to 30 days, still encrypted.</p>
+
+        <h2>Anonymous device count</h2>
+        <p>To know how many devices use Prévol, the app sends a "+1" the first time you interact with it each day. This message contains the date, whether it is your first use of the week or of the month, and whether Prévol is installed or open in the browser. Once a month, it also gives the month of your first use, to know how many devices come back. It contains <strong>no identifier</strong>, no airfield, no position and nothing about your navigation.</p>
+        <p>The server (Cloudflare, D1 database in Europe) only keeps totals per day, per week, per month and per month of arrival, for 25 months at most. The hash of your IP address limits the number of messages per day. It is not linked to the totals, and it is erased at the first request received after midnight (UTC). These totals are only used by the publisher and are not combined with any other data.</p>
+        <p>To be left out, untick <strong>Settings › Anonymous count</strong>. The app then sends nothing more and erases the dates kept on the device. Totals already recorded cannot be corrected, because nothing in them points to your device.</p>
 
         <h2>What travels over the network</h2>
         <p>The app queries public sources with <strong>anonymous</strong> parameters (ICAO codes, coordinates of the airfields and route points you enter, flight levels): never your GPS coordinates, never an identifier. As with any website, your IP address goes through the hosting provider (Cloudflare) and, for some flows (aviation weather, NOTAMs, TEMSI), through a technical relay (Cloudflare Workers) run by the publisher. This relay stores no personal data; Cloudflare keeps technical operating logs (requests, errors) for a limited time, and your IP address is used, without being recorded, to limit the number of requests per minute. The fonts are self-hosted: <strong>no request is sent to Google</strong>. Other third-party services contacted, only when the features concerned are used: <strong>openAIP</strong> (aerodrome data, api.core.openaip.net), <strong>LibreWXR</strong> (api.librewxr.net: real-time radar image, EUMETNET OPERA composites), <strong>RainViewer</strong> (radar image, backup source), <strong>Open-Meteo</strong> (winds aloft and 0 °C isotherm), <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org, only if you search for a place by name: this service receives the text entered), <strong>OpenStreetMap / OpenTopoMap / IGN / AWS / Esri</strong> (base maps and terrain), and <strong>OurAirports/davidmegginson.github.io</strong> (runway threshold data). The QR code of the share link is generated locally, without an external service. None of these services receives an identifier about you.</p>
