@@ -2,7 +2,7 @@
 # DÉPLOIEMENT PROD (Cloudflare Pages + worker) — à chaque push sur Version-2.0.
 # Free ne reçoit plus la prod : il sert une passerelle figée vers prevol-vfr.fr
 # (scripts/passerelle-free.mjs, envoyée à la main). Le nom du workflow reste
-# « Deploy FTP Free.fr » : lighthouse.yml s'y abonne.
+# « Deploy FTP Free.fr » (historique).
 #
 # Chaîne : push → fichiers prod modifiés depuis le dernier commit marqueur
 # « [deploy] » → bump auto des versions PWA (index.html ?v= + sw.js CACHE)
